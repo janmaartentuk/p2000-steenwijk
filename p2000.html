@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="P2000">
+<meta name="theme-color" content="#0f2230">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600;700&display=swap">
+<meta name="referrer" content="no-referrer">
+<title>P2000 Steenwijk</title>
+<meta name="claude:search" content="Meldingenpagina voor P2000-alarmeringen in een stad en omgeving, met filters voor spoed, brandweer en ambulance. Donkere avondlucht met een getekende kerktoren en daken bovenaan, kaartjes per melding met kaartknop. Lijkt op een live alarmeringsoverzicht of app.">
+<style>
+  :root { color-scheme: dark; --bg:#0f161c; --kaart:#18222a; --lijn:#24313b; --ink:#f2ece2; --zacht:#a9b4bd; --baksteen:#b4553b; --baksteen-licht:#d27a5c; --rood:#e8251a; --leien:#7c8d95; }
+  * { box-sizing: border-box; min-width: 0; }
+  html { background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Inter, -apple-system, system-ui, sans-serif; overflow-x: clip; }
+  .wrap { max-width: 680px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+  .held { position: relative; overflow: hidden; background: linear-gradient(#0f2230 0%, #263848 55%, #6e3a2f 100%); margin-inline: calc(50% - 50vw); padding: calc(28px + env(safe-area-inset-top)) max(20px, calc(50vw - 320px)) 0; min-height: 230px; }
+  .held svg.stad { position: absolute; inset: auto 0 0 0; width: 100%; height: 100%; display: block; }
+  .kop { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; max-width: 58%; }
+  h1 { margin: 0; font: 700 40px/1.02 "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: .01em; color: var(--ink); }
+  h1 span { display: block; font-size: 22px; font-weight: 600; color: #f0c9b6; }
+  .status { align-self: flex-start; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(12,21,27,.88); font-size: 13px; font-weight: 600; color: #fdba74; }
+  .status .dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
+  .status.live { color: #8ff0c4; }
+  .status.live .dot { background: #34d399; animation: pulse 1.6s ease-out infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.6); } 100% { box-shadow: 0 0 0 8px rgba(52,211,153,0); } }
+  .zwaai { animation: zwaai 2.4s ease-in-out infinite; transform-origin: center; }
+  @keyframes zwaai { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .status.live .dot, .zwaai, article.nieuw { animation: none; } }
+  nav { position: sticky; top: 0; z-index: 2; background: var(--bg); margin-inline: calc(50% - 50vw); padding-inline: max(16px, calc(50vw - 324px)) !important; border-top: 4px solid var(--rood); border-bottom: 1px solid var(--lijn); padding-block: 10px; padding-top: max(10px, env(safe-area-inset-top)); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chips button { min-height: 40px; padding: 0 16px; border-radius: 999px; font: 600 14px/1 inherit; font-family: inherit; cursor: pointer; border: 1px solid #33424e; background: transparent; color: #d4dbe1; }
+  .chips button[aria-pressed="true"] { background: var(--baksteen); color: #fff; border-color: var(--baksteen); }
+  .chips button:focus-visible, a.maps:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  main { flex: 1; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 10px; }
+  .dag { margin: 10px 4px 2px; font: 700 18px/1.2 "Barlow Condensed", "Arial Narrow", sans-serif; color: #f0c9b6; }
+  article { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 16px; background: var(--kaart); border: 1px solid var(--lijn); }
+  article.spoed { border-color: #6b2620; background: linear-gradient(#22191b, var(--kaart) 60%); box-shadow: inset 4px 0 0 var(--rood); }
+  article.nieuw { animation: nieuw 2s ease-out; }
+  @keyframes nieuw { from { background: #33414c; } }
+  .rij { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .labels { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .badge { font-size: 13px; font-weight: 600; padding: 3px 9px; border-radius: 7px; background: #24313b; color: #d4dbe1; }
+  .badge.Brandweer { background: #43200f; color: #ffb88a; }
+  .badge.Ambulance { background: #13294a; color: #9cc8ff; }
+  .badge.Politie { background: #241f45; color: #c9bcff; }
+  .badge.p1 { background: var(--rood); color: #fff; font-weight: 700; }
+  .badge.p2 { background: #7a3a12; color: #ffd2a8; font-weight: 700; }
+  .badge.p3 { background: #24313b; color: #c4ccd3; }
+  .tijd { font: 700 17px/1 "Barlow Condensed", "Arial Narrow", sans-serif; color: var(--zacht); }
+  h2 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.3; }
+  .tekst { margin: 0; font-size: 14px; line-height: 1.5; color: #bcc6ce; white-space: pre-line; overflow-wrap: anywhere; }
+  a.maps { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 12px; background: #24313b; color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+  .leeg { margin: 32px 12px; text-align: center; font-size: 15px; color: var(--zacht); line-height: 1.5; }
+  footer { padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--lijn); display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--zacht); }
+  form.setup { display: flex; flex-direction: column; gap: 10px; margin: 24px 4px; }
+  form.setup input { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #33424e; background: var(--kaart); color: var(--ink); font-size: 16px; }
+  form.setup button { min-height: 44px; border-radius: 12px; border: 0; background: var(--baksteen); color: #fff; font-weight: 600; font-size: 16px; }
+  @media (min-width: 560px) { .held { min-height: 260px; } h1 { font-size: 48px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="held">
+    <svg class="stad" viewBox="0 0 680 260" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+      <defs>
+        <radialGradient id="gloed" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#ff3b2a" stop-opacity=".75"/>
+          <stop offset=".55" stop-color="#e8251a" stop-opacity=".22"/>
+          <stop offset="1" stop-color="#e8251a" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle class="zwaai" cx="545" cy="135" r="150" fill="url(#gloed)"/>
+      <g fill="#f4ead8" opacity=".6"><circle cx="420" cy="40" r="1.6"/><circle cx="650" cy="60" r="1.6"/><circle cx="470" cy="110" r="1.2"/><circle cx="630" cy="150" r="1.2"/></g>
+      <!-- verre daken -->
+      <path d="M300 260 V212 L318 196 L336 212 V204 L356 186 L376 204 V218 H400 V200 L414 188 L428 200 V260 Z M640 260 V210 L656 196 L672 210 V200 L680 194 V260 Z" fill="#3a2f33"/>
+      <!-- toren van de Grote of Sint-Clemenskerk -->
+      <g transform="translate(545 18)">
+        <path d="M0 14 L-19 118 H0 Z" fill="#7c8d95"/>
+        <path d="M0 14 V118 H19 Z" fill="#3f4c55"/>
+        <path d="M0 14 L-9 118 H0 Z" fill="#93a3aa"/>
+        <path d="M-5 92 l5 -7 l5 7 v6 h-10 Z" fill="#2c363d"/>
+        <path d="M-3.5 58 l3.5 -5 l3.5 5 v5 h-7 Z" fill="#2c363d"/>
+        <path d="M0 14 V-4 M-6 4 H6" stroke="#f4ead8" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M-28 118 L-24 92 L-20 118 Z" fill="#7c8d95"/>
+        <path d="M20 118 L24 92 L28 118 Z" fill="#3f4c55"/>
+        <rect x="-32" y="117" width="64" height="8" fill="#c9694b"/>
+        <rect x="22" y="117" width="10" height="8" fill="#8a3a29"/>
+        <rect x="-29" y="125" width="46" height="140" fill="#b4553b"/>
+        <rect x="17" y="125" width="12" height="140" fill="#7a3324"/>
+        <rect x="-29" y="125" width="3" height="140" fill="#d27a5c"/>
+        <rect x="-29" y="172" width="58" height="3" fill="#8f3e2c"/>
+        <rect x="-29" y="222" width="58" height="3" fill="#8f3e2c"/>
+        <g fill="#3a1712">
+          <path d="M-19 166 v-24 a5.5 5.5 0 0 1 11 0 v24 Z"/><path d="M-3 166 v-24 a5.5 5.5 0 0 1 11 0 v24 Z"/>
+          <path d="M-19 216 v-16 a5.5 5.5 0 0 1 11 0 v16 Z"/><path d="M-3 216 v-16 a5.5 5.5 0 0 1 11 0 v16 Z"/>
+        </g>
+        <circle cx="-6" cy="188" r="8" fill="#f4ead8"/>
+        <path d="M-6 188 V182.5 M-6 188 L-2 190.5" stroke="#3a1712" stroke-width="1.8" stroke-linecap="round"/>
+      </g>
+      <!-- huizen op de voorgrond -->
+      <path d="M0 260 V226 H30 V214 L48 196 L66 214 V230 H96 V212 L118 190 L140 212 V226 H170 V216 L186 202 L202 216 V232 H232 V218 L252 198 L272 218 V230 H300 V214 L320 194 L340 214 V230 H372 V210 L394 188 L416 210 V226 H450 V212 L470 194 L490 212 V230 H508 V260 Z M582 260 V222 L602 202 L622 222 V214 L640 198 L658 214 V226 H680 V260 Z" fill="#0c151b"/>
+      <g fill="#ffcf7a"><rect x="44" y="216" width="7" height="9" rx="1.5"/><rect x="113" y="214" width="7" height="9" rx="1.5"/><rect x="247" y="220" width="7" height="9" rx="1.5"/><rect x="390" y="212" width="7" height="9" rx="1.5"/><rect x="466" y="216" width="7" height="9" rx="1.5"/><rect x="598" y="226" width="7" height="9" rx="1.5"/></g>
+    </svg>
+    <div class="kop">
+      <h1>P2000 Steenwijk<span>en omgeving</span></h1>
+      <div class="status" id="status" role="status"><span class="dot"></span><span id="statustekst">Verbinden…</span></div>
+    </div>
+  </header>
+  <nav aria-label="Filter">
+    <div class="chips" id="chips">
+      <button data-f="alle" aria-pressed="true">Alle</button>
+      <button data-f="spoed" aria-pressed="false">Spoed</button>
+      <button data-f="Brandweer" aria-pressed="false">Brandweer</button>
+      <button data-f="Ambulance" aria-pressed="false">Ambulance</button>
+    </div>
+  </nav>
+  <main id="lijst"></main>
+  <footer><span id="update">Nog geen update</span><span>Laatste 12 uur</span></footer>
+</div>
+<script>
+(function () {
+  "use strict";
+  var SERVER = "https://ntfy.sh";
+  var params = new URLSearchParams(location.search);
+  var topic = params.get("t") || localStorage.getItem("p2000_topic") || "";
+  // Topic uit de URL bewaren en uit de adresbalk halen, zodat het niet zichtbaar blijft.
+  if (params.get("t")) {
+    localStorage.setItem("p2000_topic", topic);
+    history.replaceState(null, "", location.pathname);
+  }
+  var lijst = document.getElementById("lijst");
+  var meldingen = {};      // id -> melding
+  var filter = "alle";
+  var nieuwIds = {};
+
+  function el(tag, cls, tekst) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (tekst != null) e.textContent = tekst;
+    return e;
+  }
+
+  function dienst(m) {
+    var tags = m.tags || [];
+    if (tags.indexOf("fire_engine") >= 0) return "Brandweer";
+    if (tags.indexOf("ambulance") >= 0) return "Ambulance";
+    if (tags.indexOf("police_car") >= 0) return "Politie";
+    return "P2000";
+  }
+
+  function mapsUrl(m) {
+    var acts = m.actions || [];
+    for (var i = 0; i < acts.length; i++) if (/maps/i.test(acts[i].label || "")) return acts[i].url;
+    return m.click || null;
+  }
+
+  function veiligeUrl(u) {
+    return typeof u === "string" && /^https:\/\/(www\.)?google\.[a-z.]+\/maps/i.test(u) ? u : null;
+  }
+
+  function dagLabel(d) {
+    var nu = new Date(), gisteren = new Date(nu - 864e5);
+    if (d.toDateString() === nu.toDateString()) return "Vandaag";
+    if (d.toDateString() === gisteren.toDateString()) return "Gisteren";
+    return d.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
+  }
+
+  function render() {
+    lijst.textContent = "";
+    if (!topic) return toonSetup();
+    var lijstM = Object.keys(meldingen).map(function (k) { return meldingen[k]; })
+      .sort(function (a, b) { return b.time - a.time; })
+      .filter(function (m) {
+        if (filter === "alle") return true;
+        if (filter === "spoed") return (m.priority || 3) >= 4;
+        return dienst(m) === filter;
+      });
+    if (!lijstM.length) {
+      lijst.appendChild(el("p", "leeg", Object.keys(meldingen).length
+        ? "Geen meldingen voor dit filter."
+        : "Nog geen meldingen in de laatste 12 uur. Nieuwe meldingen verschijnen hier vanzelf."));
+      return;
+    }
+    var vorigeDag = "";
+    lijstM.forEach(function (m) {
+      var d = new Date(m.time * 1000);
+      var dag = dagLabel(d);
+      if (dag !== vorigeDag) { lijst.appendChild(el("p", "dag", dag)); vorigeDag = dag; }
+      var spoed = (m.priority || 3) >= 4;
+      var pm = /^Prio\s*([123])\b/i.exec(m.title || "");
+      var prio = pm ? pm[1] : (spoed ? "1" : "");
+      var a = el("article", (spoed ? "spoed" : "") + (nieuwIds[m.id] ? " nieuw" : ""));
+      var rij = el("div", "rij"), labels = el("div", "labels"), dn = dienst(m);
+      labels.appendChild(el("span", "badge " + dn, dn));
+      if (prio) labels.appendChild(el("span", "badge p" + prio, "Prio " + prio));
+      rij.appendChild(labels);
+      rij.appendChild(el("span", "tijd", d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })));
+      a.appendChild(rij);
+      a.appendChild(el("h2", null, (m.title || "Melding").replace(/^(SPOED|Prio\s*[123])\s+/i, "")));
+      if (m.message) a.appendChild(el("p", "tekst", m.message));
+      var url = veiligeUrl(mapsUrl(m));
+      if (url) {
+        var link = el("a", "maps");
+        link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer";
+        link.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+        link.appendChild(document.createTextNode("Open in Maps"));
+        a.appendChild(link);
+      }
+      lijst.appendChild(a);
+    });
+    nieuwIds = {};
+  }
+
+  function toonSetup() {
+    var f = el("form", "setup");
+    f.appendChild(el("p", "leeg", "Vul de naam van je ntfy-topic in. Die wordt alleen op dit toestel bewaard."));
+    var lab = el("label", null, "Topicnaam");
+    lab.setAttribute("for", "topicveld");
+    var inp = el("input"); inp.id = "topicveld"; inp.autocomplete = "off"; inp.autocapitalize = "off"; inp.spellcheck = false;
+    f.appendChild(lab); f.appendChild(inp);
+    f.appendChild(el("button", null, "Opslaan"));
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      var v = inp.value.trim();
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(v)) return;
+      topic = v; localStorage.setItem("p2000_topic", v); start();
+    };
+    lijst.appendChild(f);
+  }
+
+  function voegToe(m, isNieuw) {
+    if (!m || m.event !== "message" || meldingen[m.id]) return false;
+    meldingen[m.id] = m;
+    if (isNieuw) nieuwIds[m.id] = true;
+    return true;
+  }
+
+  function zetStatus(live, tekst) {
+    document.getElementById("status").className = "status" + (live ? " live" : "");
+    document.getElementById("statustekst").textContent = tekst;
+  }
+
+  function stempel() {
+    document.getElementById("update").textContent = "Laatste update " +
+      new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  var bron = null;
+  function verbind() {
+    if (bron) bron.close();
+    bron = new EventSource(SERVER + "/" + encodeURIComponent(topic) + "/sse");
+    bron.onopen = function () { zetStatus(true, "Live"); };
+    bron.onmessage = function (e) {
+      try { if (voegToe(JSON.parse(e.data), true)) { render(); stempel(); } } catch (x) {}
+    };
+    bron.onerror = function () { zetStatus(false, "Opnieuw verbinden…"); };
+  }
+
+  function laadGeschiedenis() {
+    return fetch(SERVER + "/" + encodeURIComponent(topic) + "/json?poll=1&since=12h", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (t) {
+        t.split("\n").forEach(function (regel) {
+          if (regel.trim()) { try { voegToe(JSON.parse(regel), false); } catch (x) {} }
+        });
+        render(); stempel();
+      })
+      .catch(function () { zetStatus(false, "Geen verbinding"); render(); });
+  }
+
+  function start() {
+    if (!topic) { zetStatus(false, "Niet ingesteld"); render(); return; }
+    laadGeschiedenis().then(verbind);
+  }
+
+  document.getElementById("chips").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    filter = b.getAttribute("data-f");
+    Array.prototype.forEach.call(this.querySelectorAll("button"), function (x) {
+      x.setAttribute("aria-pressed", x === b ? "true" : "false");
+    });
+    render();
+  });
+
+  // Op iPhone pauzeert de verbinding in de achtergrond: bij terugkomen bijwerken.
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && topic) laadGeschiedenis().then(verbind);
+  });
+
+  start();
+})();
+</script>
+</body>
+</html>
