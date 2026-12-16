@@ -132,7 +132,7 @@
   "use strict";
   var SERVER = "https://ntfy.sh";
   var params = new URLSearchParams(location.search);
-  var topic = params.get("t") || localStorage.getItem("p2000_topic") || "";
+  var topic = params.get("t") || localStorage.getItem("p2000_topic") || "p2000-steenwijk-efd559be8415";
   // Topic uit de URL bewaren en uit de adresbalk halen, zodat het niet zichtbaar blijft.
   if (params.get("t")) {
     localStorage.setItem("p2000_topic", topic);
